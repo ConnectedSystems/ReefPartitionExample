@@ -306,6 +306,7 @@ reef_skater <- function(
     id_col = "UNIQUE_ID",
     additional_variable_cols = c("depth_standard"),
     hex_resolution = 12,
+    mst_alpha=0.5,
     method = "euclidean"
 ) {
 
@@ -313,10 +314,6 @@ reef_skater <- function(
                        unique(pixels[, habitat_col, drop = TRUE]),
                        sep = "_")
   pixels$npixels <- nrow(pixels)
-
-  if (is.na(n_clust)) {
-    n_clust <- (round(nrow(pixels) / 200))
-  }
 
   # H3 hexagon average size
   hex_size <- data.frame(
@@ -349,7 +346,12 @@ reef_skater <- function(
 
   # Build minimum spanning tree
   message("Building minimum spanning tree...")
-  mst <- prepare_mst(pixels, additional_variable_cols = additional_variable_cols)
+  mst <- prepare_mst(
+    pixels,
+    additional_variable_cols = additional_variable_cols,
+    hex_resolution = hex_resolution,
+    mst_alpha = mst_alpha
+  )
 
   # Convert MST to edge list for skater_igraph
   edges <- igraph::as_edgelist(mst)
