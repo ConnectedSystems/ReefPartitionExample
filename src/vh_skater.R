@@ -322,6 +322,11 @@ reef_skater <- function(
   )
   min_counts <- round(site_size / hex_size$Size[hex_size$Res == hex_resolution])
 
+  if (is.na(n_clust)) {
+    total_area <- nrow(pixels) * hex_size$Size[hex_size$Res == hex_resolution]
+    n_clust <- ceiling(max(1, round(total_area / site_size)))
+  }
+
   # Handle large datasets via interpolation
   interpolation <- FALSE
   if (nrow(pixels) > 10000) {
