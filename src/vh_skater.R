@@ -38,6 +38,11 @@ ssw <- function(data, nodes, method = "euclidean", p = 2, cov = NULL, inverted =
     no_geom <- st_drop_geometry(cluster_data)
     center <- colMeans(no_geom)
     return(sum(colSums((t(no_geom) - center)^2)))
+  } else if (method == "manhattan") {
+      no_geom <- st_drop_geometry(cluster_data)
+      center <- colMeans(no_geom)
+      # Sum of absolute deviations from centroid
+      return(sum(abs(sweep(no_geom, 2, center))))
   } else if (method == "mahalanobis") {
     if (is.null(cov)) cov <- var(cluster_data)
     if (!inverted) cov <- solve(cov)
