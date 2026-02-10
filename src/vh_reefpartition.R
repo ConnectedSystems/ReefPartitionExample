@@ -6,7 +6,10 @@
 # pkg_path = "path to local repo"
 # devtools::install(pkg_path)
 
-remotes::install_github("open-AIMS/ReefPartitionUniversal", ref="package-template")
+# remotes::install_github("open-AIMS/ReefPartitionUniversal", ref="package-template")
+pkg_path = "../ReefPartitionUniversal"
+devtools::install(pkg_path)
+# devtools::reload()
 
 library(ReefPartitionAllenAtlas)
 library(tidyverse)
@@ -32,29 +35,38 @@ pixels_restored <- do.call(rbind, hab_pts) %>%
 
 pixels_restored$depth <- pixels_restored$Depth
 pixels_restored$depth_standard <- pixels_restored$Depth_standard
-pixel_data <- pixels_restored
-pixel_data$UNIQUE_ID <- "23055101104"
+cell_data <- pixels_restored
+cell_data$UNIQUE_ID <- "23055101104"
 
 # Fill NAs with nearest value
-pixel_data <- fill_na_nearest(pixel_data, names(pixel_data))
+cell_data <- fill_na_nearest(cell_data, names(cell_data))
 
 # Remove columns (filled back in by ReefPartitionAllenAtlas anyway)
-pixel_data$Depth_standard <- NULL
-pixel_data$depth_standard <- NULL
+cell_data$Depth_standard <- NULL
+cell_data$depth_standard <- NULL
 
 ##############
 
 skater_wrap <- function(x) {
-  clusters <- reef_skater(x, site_size=62500, hex_resolution = 11)
+  clusters <- reef_skater(
+    x,
+    site_size = 45000,  # 62500,
+    hex_resolution = 12,
+    additional_variable_cols = c("depth"),
+    mst_alpha=1.0,  # increase to place greater weight on variables than geo-positions
+    method="euclidean"
+  )
   return(clusters)
 }
 
-mst_pixels <- cluster_reef_pixels(
-  pixel_data,
-  habitat_clustering_function = skater_wrap,
-  additional_variable_cols = c("depth")
+mst_cells <- cluster_reef_pixels(
+  cell_data,
+  habitat_clustering_function = skater_wrap
 )
 
 # Collate pixels from each site/cluster into polygons
-mst_sites <- clustered_pixels_to_polygons(mst_pixels)
-plot(mst_sites[, c("site_id", "geometry")])
+mst_sites <- clustered_pixels_to_polygons(mst_cells)
+tmp <- mst_cells %>% group_by(site_id) %>% summarise(depth=mean(depth))
+mst_sites$depth <- tmp$depth
+
+plot(mst_sites[, c("depth", "geometry")])
